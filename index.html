@@ -1,0 +1,1868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Greenwood School Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #050505;
+      --surface: #0E110F;
+      --surface-2: #141715;
+      --surface-3: #1B1F1C;
+      --border: rgba(57, 255, 20, 0.22);
+      --border-strong: rgba(57, 255, 20, 0.55);
+      --neon: #39FF14;
+      --neon-soft: #00E676;
+      --neon-tint: rgba(57, 255, 20, 0.12);
+      --text: #FFFFFF;
+      --muted: #A0ABA3;
+      --warn: #FFD600;
+      --danger: #FF3B5C;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+      --glow: 0 0 14px rgba(57, 255, 20, 0.18);
+      --topbar-h: 58px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .num, td.num, .kpi-val { font-variant-numeric: tabular-nums; }
+    /* Top App Bar */
+    .topbar {
+      position: sticky; top: 0; z-index: 90;
+      height: var(--topbar-h);
+      background: rgba(5, 5, 5, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 14px;
+    }
+    .topbar-title {
+      font-size: 16px; font-weight: 700; letter-spacing: 0.2px;
+      color: var(--text); display: flex; align-items: center; gap: 8px;
+    }
+    .topbar-title span.dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--neon); box-shadow: 0 0 8px var(--neon);
+    }
+    .icon-btn {
+      position: relative;
+      width: 40px; height: 40px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); display: inline-flex; align-items: center;
+      justify-content: center; cursor: pointer; transition: 0.15s;
+    }
+    .icon-btn:hover, .icon-btn:active {
+      background: var(--neon-tint); border-color: var(--neon); color: var(--neon);
+    }
+    .sync-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--neon); position: absolute; top: 6px; right: 6px;
+    }
+    .sync-dot.dirty { background: var(--warn); }
+    /* Drawer */
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+      z-index: 120; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .drawer {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 295px; max-width: 86vw;
+      background: var(--surface); border-right: 1px solid var(--border);
+      z-index: 130; transform: translateX(-102%); transition: transform 0.24s ease;
+      display: flex; flex-direction: column; overflow-y: auto;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-head {
+      padding: 18px 16px; border-bottom: 1px solid var(--border);
+      background: linear-gradient(135deg, rgba(57,255,20,0.09), transparent);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .drawer-logo {
+      width: 52px; height: 52px; border-radius: 50%;
+      border: 2px solid var(--neon); object-fit: cover;
+      background: var(--surface-2); display: flex; align-items: center;
+      justify-content: center; font-weight: 800; color: var(--neon); flex-shrink: 0;
+    }
+    .drawer-nav { padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+    .drawer-item {
+      width: 100%; text-align: left; background: transparent; border: 1px solid transparent;
+      color: var(--text); padding: 11px 12px; border-radius: 10px;
+      cursor: pointer; display: flex; align-items: center; gap: 11px;
+      font-size: 13.5px; font-weight: 500; transition: 0.15s;
+    }
+    .drawer-item:hover, .drawer-item.active {
+      background: var(--neon-tint); border-color: var(--border); color: var(--neon);
+    }
+    .drawer-item svg { width: 18px; height: 18px; flex-shrink: 0; opacity: 0.9; }
+    .drawer-sep { height: 1px; background: var(--border); margin: 8px 12px; }
+    /* Main container */
+    .app-container {
+      max-width: 1060px; margin: 0 auto; padding: 14px 14px 96px;
+    }
+    .view { display: none; animation: fadeIn 0.18s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    /* Backup Banner */
+    .backup-banner {
+      background: rgba(255, 214, 0, 0.1); border: 1px solid rgba(255, 214, 0, 0.4);
+      color: var(--warn); border-radius: var(--radius-sm); padding: 10px 12px;
+      margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; font-size: 12.5px;
+    }
+    .backup-banner.hidden { display: none; }
+    /* Hero Profile Card */
+    .hero-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 16px;
+      text-align: center;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+      position: relative;
+    }
+    .logo-wrap {
+      position: relative; width: 78px; height: 78px; margin: 0 auto 12px;
+    }
+    .inst-logo {
+      width: 78px; height: 78px; border-radius: 50%;
+      border: 2px solid var(--neon); box-shadow: var(--glow);
+      object-fit: cover; background: var(--surface-2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; font-weight: 800; color: var(--neon);
+    }
+    .logo-edit {
+      position: absolute; bottom: -2px; right: -2px;
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--neon); color: #050505; border: 2px solid var(--surface);
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .inst-name { margin: 0; font-size: 19px; font-weight: 800; color: var(--text); }
+    .inst-meta { color: var(--muted); font-size: 12.5px; margin-top: 3px; }
+    .session-pill {
+      margin-top: 10px; display: inline-flex; align-items: center; gap: 8px;
+      background: var(--neon-tint); border: 1px solid var(--border-strong);
+      color: var(--neon); padding: 6px 14px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    /* KPI Row */
+    .kpi-row {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px;
+    }
+    @media (min-width: 640px) { .kpi-row { grid-template-columns: repeat(4, 1fr); } }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 12px 14px;
+    }
+    .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .kpi-val { font-size: 21px; font-weight: 800; color: var(--neon); margin-top: 4px; }
+    .kpi-val.warn { color: var(--warn); }
+    .kpi-val.danger { color: var(--danger); }
+    /* 2x4 Action Grid */
+    .action-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px;
+    }
+    @media (min-width: 720px) { .action-grid { grid-template-columns: repeat(4, 1fr); } }
+    .action-tile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.14s, border-color 0.14s, background 0.14s, box-shadow 0.14s;
+      display: flex; flex-direction: column; align-items: center; gap: 9px;
+      color: var(--text);
+    }
+    .action-tile:hover, .action-tile:active {
+      background: var(--surface-2);
+      border-color: var(--neon);
+      box-shadow: var(--glow);
+      transform: translateY(-2px);
+    }
+    .action-icon {
+      width: 46px; height: 46px; border-radius: 12px;
+      background: var(--neon-tint); border: 1px solid var(--border);
+      color: var(--neon); display: flex; align-items: center; justify-content: center;
+    }
+    .action-title { font-size: 12.5px; font-weight: 800; letter-spacing: 0.5px; }
+    .action-sub { font-size: 11px; color: var(--muted); line-height: 1.25; }
+    /* Cards / Panels / Forms */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 15px; margin-bottom: 14px;
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .card-title { margin: 0; font-size: 15.5px; font-weight: 700; color: var(--text); }
+    .page-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 14px; flex-wrap: wrap;
+    }
+    .page-title {
+      margin: 0; font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 8px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 640px) {
+      .grid-2 { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+    .field label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    input, select, textarea {
+      width: 100%; background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 10px 11px; font-size: 13.5px; font-family: inherit;
+      outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--neon); box-shadow: 0 0 0 3px rgba(57, 255, 20, 0.15);
+    }
+    input[type="checkbox"], input[type="radio"] {
+      width: auto; accent-color: var(--neon); cursor: pointer;
+    }
+    .check-row {
+      display: flex; align-items: center; gap: 8px; font-size: 13px;
+      cursor: pointer; padding: 4px 0; color: var(--text);
+    }
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 15px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: 0.14s; white-space: nowrap;
+    }
+    .btn:hover { background: var(--neon-tint); border-color: var(--neon); color: var(--neon); }
+    .btn-primary {
+      background: var(--neon); color: #050505; border-color: var(--neon);
+    }
+    .btn-primary:hover { background: var(--neon-soft); color: #050505; box-shadow: var(--glow); }
+    .btn-danger {
+      background: rgba(255, 59, 92, 0.14); border-color: rgba(255, 59, 92, 0.45); color: var(--danger);
+    }
+    .btn-danger:hover { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center; padding: 3px 8px;
+      border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+    .badge-paid, .badge-pass { background: rgba(57,255,20,0.14); color: var(--neon); border: 1px solid rgba(57,255,20,0.35); }
+    .badge-partial, .badge-warn { background: rgba(255,214,0,0.14); color: var(--warn); border: 1px solid rgba(255,214,0,0.4); }
+    .badge-due, .badge-fail { background: rgba(255,59,92,0.14); color: var(--danger); border: 1px solid rgba(255,59,92,0.4); }
+    /* Tables */
+    .table-wrap { width: 100%; overflow-x: auto; border-radius: var(--radius-sm); border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td {
+      padding: 9px 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    th {
+      background: var(--surface-2); color: var(--neon); font-weight: 700;
+      white-space: nowrap; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.3px;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr.active-row { background: rgba(57, 255, 20, 0.14) !important; }
+    tr.active-row td { border-bottom-color: rgba(57,255,20,0.4); }
+    .clickable-row { cursor: pointer; }
+    .clickable-row:hover { background: var(--surface-2); }
+    /* Custom Marks Keypad */
+    .keypad-dock {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 85;
+      background: #0A0C0B; border-top: 1px solid var(--border-strong);
+      padding: 8px 10px 12px; box-shadow: 0 -6px 24px rgba(0,0,0,0.65);
+      display: none;
+    }
+    .keypad-dock.open { display: block; }
+    .keypad-inner { max-width: 520px; margin: 0 auto; }
+    .keypad-status {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; color: var(--muted); margin-bottom: 6px;
+    }
+    .keypad-status strong { color: var(--neon); }
+    .keypad-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .key-btn {
+      height: 44px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-size: 16px;
+      font-weight: 700; cursor: pointer; font-variant-numeric: tabular-nums;
+    }
+    .key-btn:active { background: var(--neon-tint); border-color: var(--neon); color: var(--neon); }
+    .key-btn.key-accent { background: rgba(57,255,20,0.14); color: var(--neon); border-color: var(--border-strong); }
+    .key-btn.key-warn { background: rgba(255,214,0,0.14); color: var(--warn); border-color: rgba(255,214,0,0.4); }
+    .key-btn.key-danger { background: rgba(255,59,92,0.14); color: var(--danger); border-color: rgba(255,59,92,0.4); }
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.78);
+      z-index: 150; display: none; align-items: center; justify-content: center;
+      padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: var(--radius); width: 100%; max-width: 540px;
+      max-height: 90vh; overflow-y: auto; padding: 18px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.75);
+    }
+    /* Toast */
+    .toast-container {
+      position: fixed; top: 68px; right: 14px; z-index: 200;
+      display: flex; flex-direction: column; gap: 8px; max-width: 320px;
+    }
+    .toast {
+      background: #0D140E; border: 1px solid var(--neon); color: var(--text);
+      padding: 10px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 600;
+      box-shadow: var(--glow); animation: slideIn 0.2s ease;
+    }
+    .toast.err { border-color: var(--danger); background: #1A0D10; }
+    .toast.warn { border-color: var(--warn); background: #1A170A; }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+    /* Printable Document Preview Styles */
+    .print-sheet-preview {
+      background: #ffffff; color: #111111; border-radius: 8px;
+      padding: 20px; margin-bottom: 16px; border: 1px solid #d0d7de;
+      position: relative; overflow: hidden;
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    }
+    .print-sheet-preview.with-border { border: 3px double #111; }
+    .print-sheet-preview .watermark {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      opacity: 0.06; width: 220px; height: 220px; pointer-events: none; object-fit: contain;
+    }
+    .rc-head {
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 2px solid #111; padding-bottom: 10px; margin-bottom: 12px; gap: 10px;
+    }
+    .rc-logo { width: 58px; height: 58px; object-fit: contain; border-radius: 50%; }
+    .rc-head-center { text-align: center; flex: 1; }
+    .rc-head-center h2 { margin: 0; font-size: 19px; color: #000; }
+    .rc-head-center p { margin: 2px 0; font-size: 11.5px; color: #333; }
+    .rc-title-bar {
+      background: #111; color: #fff; text-align: center; padding: 5px 10px;
+      font-weight: 700; font-size: 12.5px; letter-spacing: 0.6px; margin-bottom: 10px;
+    }
+    .print-sheet-preview table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+    .print-sheet-preview th, .print-sheet-preview td {
+      border: 1px solid #333; padding: 6px 8px; font-size: 11.5px; color: #111; background: transparent;
+    }
+    .print-sheet-preview th { background: #f0f2f0; color: #000; font-weight: 700; text-transform: none; }
+    .rc-sigs {
+      display: flex; justify-content: space-between; margin-top: 28px; gap: 20px;
+      font-size: 11.5px; text-align: center;
+    }
+    .rc-sig-box { flex: 1; }
+    .rc-sig-line { border-top: 1px solid #111; padding-top: 4px; margin-top: 28px; font-weight: 600; }
+    /* Receipt Dual Copy */
+    .receipt-dual { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 720px) { .receipt-dual { grid-template-columns: 1fr 1fr; } }
+    .receipt-box { border: 1.5px dashed #333; padding: 14px; background: #fff; color: #111; }
+    /* Admit Cards Grid */
+    .admit-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 720px) { .admit-grid.cols-2 { grid-template-columns: 1fr 1fr; } }
+    /* Bar chart */
+    .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; }
+    .bar-label { width: 64px; font-weight: 700; color: var(--text); }
+    .bar-track { flex: 1; height: 14px; background: var(--surface-3); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--neon); border-radius: 999px; transition: width 0.3s; }
+    .bar-val { width: 42px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+    /* PIN Overlay */
+    .pin-overlay {
+      position: fixed; inset: 0; background: var(--bg); z-index: 300;
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px; text-align: center;
+    }
+    .pin-overlay.open { display: flex; }
+    /* PRINT OVERRIDE */
+    @media print {
+      body { background: #fff !important; color: #000 !important; }
+      .topbar, .drawer, .drawer-backdrop, .backup-banner, .keypad-dock,
+      .no-print, .toast-container, .modal-backdrop, .pin-overlay { display: none !important; }
+      .app-container { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+      .view { display: none !important; }
+      .view.print-target { display: block !important; }
+      .print-sheet-preview {
+        border-radius: 0 !important; margin: 0 0 12px 0 !important;
+        page-break-after: always; break-after: page; box-shadow: none !important;
+      }
+      .print-sheet-preview:last-child { page-break-after: auto; break-after: auto; }
+      .card { background: #fff !important; border: none !important; padding: 0 !important; }
+      table, th, td { color: #000 !important; border-color: #333 !important; }
+      th { background: #eee !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PIN Lock Overlay -->
+  <div id="pinOverlay" class="pin-overlay">
+    <div class="inst-logo" style="margin-bottom:14px;">GS</div>
+    <h2 style="margin:0 0 6px;">App Locked</h2>
+    <p style="color:var(--muted);margin:0 0 18px;font-size:13px;">Enter your 4-digit PIN to unlock</p>
+    <div style="width:240px;">
+      <input type="password" id="pinInput" maxlength="6" placeholder="Enter PIN" style="text-align:center;font-size:20px;letter-spacing:6px;margin-bottom:10px;" />
+      <button class="btn btn-primary" style="width:100%;" onclick="unlockPin()">Unlock</button>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Top App Bar -->
+  <header class="topbar no-print">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <button class="icon-btn" onclick="toggleDrawer(true)" aria-label="Open menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div class="topbar-title">
+        <span class="dot"></span>
+        <span id="topbarTitle">Dashboard</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <button class="icon-btn" onclick="openSettingsModal()" aria-label="Settings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+      <button class="icon-btn" onclick="nav('backup')" aria-label="Backup Sync">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        <span id="syncDot" class="sync-dot"></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Slide-out Navigation Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop no-print" onclick="toggleDrawer(false)"></div>
+  <aside id="drawer" class="drawer no-print">
+    <div class="drawer-head">
+      <div class="drawer-logo" id="drawerLogo">GS</div>
+      <div>
+        <div id="drawerInstName" style="font-weight:800;font-size:14px;">Greenwood High School</div>
+        <div id="drawerSession" style="font-size:11.5px;color:var(--muted);">Session: 2026</div>
+      </div>
+    </div>
+    <nav class="drawer-nav">
+      <button class="drawer-item active" data-view="dashboard" onclick="nav('dashboard')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </button>
+      <button class="drawer-item" data-view="students" onclick="nav('students')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        Students Directory
+      </button>
+      <button class="drawer-item" data-view="admit" onclick="nav('admit')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M14 9h4M14 13h4"/></svg>
+        Admit Cards
+      </button>
+      <button class="drawer-item" data-view="marks" onclick="nav('marks')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        Marks Entry
+      </button>
+      <button class="drawer-item" data-view="crosslist" onclick="nav('crosslist')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+        Cross List
+      </button>
+      <button class="drawer-item" data-view="results" onclick="nav('results')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M9 15l2 2 4-4"/></svg>
+        Generate Result
+      </button>
+      <button class="drawer-item" data-view="analysis" onclick="nav('analysis')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Result Analysis
+      </button>
+      <button class="drawer-item" data-view="fees" onclick="nav('fees')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        Monthly Fees
+      </button>
+      <button class="drawer-item" data-view="receipts" onclick="nav('receipts')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1z"/></svg>
+        Payment Receipts
+      </button>
+      <div class="drawer-sep"></div>
+      <button class="drawer-item" data-view="backup" onclick="nav('backup')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Backup &amp; Sync
+      </button>
+      <button class="drawer-item" onclick="toggleDrawer(false); openSettingsModal();">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2"/></svg>
+        Institution Settings
+      </button>
+    </nav>
+  </aside>
+
+  <!-- Main App Container -->
+  <main class="app-container">
+
+    <!-- Backup Banner -->
+    <div id="backupBanner" class="backup-banner no-print hidden">
+      <span>Unsaved changes since your last JSON backup. Keep your data safe!</span>
+      <button class="btn btn-sm" style="border-color:var(--warn);color:var(--warn);" onclick="exportBackup()">Backup Now</button>
+    </div>
+
+    <!-- ==================== DASHBOARD VIEW ==================== -->
+    <section id="view-dashboard" class="view active">
+      <!-- Hero Profile Card -->
+      <div class="hero-card">
+        <div class="logo-wrap">
+          <div class="inst-logo" id="heroLogo">GS</div>
+          <button class="logo-edit" onclick="openSettingsModal()" title="Edit institution">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </button>
+        </div>
+        <h1 class="inst-name" id="heroInstName">Greenwood High School</h1>
+        <div class="inst-meta" id="heroInstMeta">Zorargonj, Mirsharai, Chattogram • EIIN: 104582</div>
+        <button class="session-pill" onclick="openSettingsModal()">
+          <span id="heroSession">Session: 2026</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Students</div>
+          <div class="kpi-val num" id="kpiStudents">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Classes</div>
+          <div class="kpi-val num" id="kpiClasses">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Month Collected</div>
+          <div class="kpi-val num" id="kpiCollected">৳0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Pending Dues</div>
+          <div class="kpi-val num warn" id="kpiDues">৳0</div>
+        </div>
+      </div>
+
+      <div class="action-grid">
+        <button class="action-tile" onclick="nav('students')">
+          <div class="action-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <div class="action-title">STUDENTS</div>
+          <div class="action-sub">Admission, Directory &amp; Search</div>
+        </button>
+        <button class="action-tile" onclick="nav('admit')">
+          <div class="action-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M14 9h4M14 13h4M6 16h12"/></svg></div>
+          <div class="action-title">ADMIT CARDS</div>
+          <div class="action-sub">Bulk Generate &amp; Print</div>
+        </button>
+        <button class="action-tile" onclick="nav('marks')">
+          <div class="action-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></div>
+          <div class="action-title">MARKS ENTRY</div>
+          <div class="action-sub">Fast Sheet + Keypad</div>
+        </button>
+        <button class="action-tile" onclick="nav('crosslist')">
+          <div class="action-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg></div>
+          <div class="action-title">CROSS LIST</div>
+          <div class="action-sub">Tabulation &amp; CSV</div>
+        </button>
+        <button class="action-tile" onclick="nav('results')">
+          <div class="action-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/></svg></div>
+          <div class="action-title">GENERATE RESULT</div>
+          <div class="action-sub">Report Card Builder</div>
+        </button>
+        <button class="action-tile" onclick="nav('analysis')">
+          <div class="action-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+          <div class="action-title">RESULT ANALYSIS</div>
+          <div class="action-sub">Pass %, Toppers &amp; GPA</div>
+        </button>
+        <button class="action-tile" onclick="nav('fees')">
+          <div class="action-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></div>
+          <div class="action-title">MONTHLY FEES</div>
+          <div class="action-sub">Tuition &amp; Due Tracker</div>
+        </button>
+        <button class="action-tile" onclick="nav('receipts')">
+          <div class="action-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1z"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/></svg></div>
+          <div class="action-title">PAYMENT RECEIPTS</div>
+          <div class="action-sub">Printable Money Receipts</div>
+        </button>
+      </div>
+
+      <div class="card no-print">
+        <div class="btn-row" style="justify-content:space-between">
+          <div>
+            <strong style="font-size:13.5px">Quick Actions</strong>
+            <div style="font-size:11.5px;color:var(--muted)">100% offline local storage on your device</div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-sm" onclick="loadDemoData()">Load Demo Data</button>
+            <button class="btn btn-sm btn-primary" onclick="nav('backup')">Folder Sync</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 1. STUDENTS VIEW ==================== -->
+    <section id="view-students" class="view">
+      <div class="page-head no-print">
+        <h2 class="page-title">Students Directory</h2>
+        <div class="btn-row">
+          <button class="btn btn-sm" onclick="nav('dashboard')">← Dashboard</button>
+          <button class="btn btn-sm btn-primary" onclick="openStudentModal()">+ New Admission</button>
+        </div>
+      </div>
+      <div class="card no-print">
+        <div class="grid-3">
+          <div class="field" style="margin-bottom:0;">
+            <label>Search Name / Roll / Guardian</label>
+            <input type="text" id="stuSearch" placeholder="Type to search..." oninput="renderStudents()" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>Filter Class</label>
+            <select id="stuClassFilter" onchange="renderStudents()"></select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>Total Shown</label>
+            <div style="padding:10px 0;font-weight:800;color:var(--neon);" id="stuCountLabel">0 students</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Roll</th>
+                <th>Name</th>
+                <th>Class</th>
+                <th>Sec</th>
+                <th>Guardian</th>
+                <th>Phone</th>
+                <th class="num">Fee (৳)</th>
+                <th class="no-print">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="stuTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. ADMIT CARDS VIEW ==================== -->
+    <section id="view-admit" class="view">
+      <div class="page-head no-print">
+        <h2 class="page-title">Admit Cards</h2>
+        <div class="btn-row">
+          <button class="btn btn-sm" onclick="nav('dashboard')">← Dashboard</button>
+          <button class="btn btn-sm btn-primary" onclick="printView('view-admit')">Print Admit Cards</button>
+        </div>
+      </div>
+      <div class="card no-print">
+        <div class="grid-3">
+          <div class="field">
+            <label>Class</label>
+            <select id="admitClass" onchange="renderAdmitCards()"></select>
+          </div>
+          <div class="field">
+            <label>Exam Name</label>
+            <input type="text" id="admitExam" value="Annual Examination 2026" oninput="renderAdmitCards()" />
+          </div>
+          <div class="field">
+            <label>Room / Hall No.</label>
+            <input type="text" id="admitRoom" value="Room 204" oninput="renderAdmitCards()" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <label class="check-row"><input type="checkbox" id="admitTwoCol" checked onchange="renderAdmitCards()" /> 2-Column Compact Grid</label>
+          <label class="check-row"><input type="checkbox" id="admitBorder" checked onchange="renderAdmitCards()" /> Double Border</label>
+        </div>
+      </div>
+      <div id="admitPreviewContainer" class="admit-grid cols-2"></div>
+    </section>
+
+    <!-- ==================== 3. MARKS ENTRY VIEW ==================== -->
+    <section id="view-marks" class="view">
+      <div class="page-head no-print">
+        <h2 class="page-title">Marks Entry Sheet</h2>
+        <div class="btn-row">
+          <button class="btn btn-sm" onclick="nav('dashboard')">← Dashboard</button>
+          <button class="btn btn-sm btn-primary" onclick="saveData(); toast('Marks saved offline!');">Save Marks</button>
+        </div>
+      </div>
+      <div class="card no-print">
+        <div class="grid-3">
+          <div class="field">
+            <label>Class</label>
+            <select id="marksClass" onchange="renderMarksSheet()"></select>
+          </div>
+          <div class="field">
+            <label>Exam</label>
+            <select id="marksExam" onchange="renderMarksSheet()"></select>
+          </div>
+          <div class="field">
+            <label>Subject</label>
+            <select id="marksSubject" onchange="renderMarksSheet()"></select>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--muted);">Tap any student row to activate the floating numeric keypad dock below. Use <strong>AB</strong> for absent.</div>
+      </div>
+      <div class="card" style="margin-bottom:240px;">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Roll</th>
+                <th>Student Name</th>
+                <th class="num">Marks (/100)</th>
+                <th>Grade</th>
+                <th class="num">GP</th>
+              </tr>
+            </thead>
+            <tbody id="marksTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. CROSS LIST VIEW ==================== -->
+    <section id="view-crosslist" class="view">
+      <div class="page-head no-print">
+        <h2 class="page-title">Cross List / Tabulation</h2>
+        <div class="btn-row">
+          <button class="btn btn-sm" onclick="nav('dashboard')">← Dashboard</button>
+          <button class="btn btn-sm" onclick="exportCrossListCSV()">Export CSV</button>
+          <button class="btn btn-sm btn-primary" onclick="printView('view-crosslist')">Print Sheet</button>
+        </div>
+      </div>
+      <div class="card no-print">
+        <div class="grid-2">
+          <div class="field">
+            <label>Class</label>
+            <select id="crossClass" onchange="renderCrossList()"></select>
+          </div>
+          <div class="field">
+            <label>Exam</label>
+            <select id="crossExam" onchange="renderCrossList()"></select>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table id="crossTable">
+            <thead id="crossTableHead"></thead>
+            <tbody id="crossTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. GENERATE RESULT VIEW ==================== -->
+    <section id="view-results" class="view">
+      <div class="page-head no-print">
+        <h2 class="page-title">Generate Result (Report Card)</h2>
+        <div class="btn-row">
+          <button class="btn btn-sm" onclick="nav('dashboard')">← Dashboard</button>
+          <button class="btn btn-sm btn-primary" onclick="printView('view-results')">Print Report Card</button>
+        </div>
+      </div>
+      <div class="card no-print">
+        <div class="grid-3">
+          <div class="field">
+            <label>Class</label>
+            <select id="resClass" onchange="populateResultStudents(); renderReportCard();"></select>
+          </div>
+          <div class="field">
+            <label>Exam</label>
+            <select id="resExam" onchange="renderReportCard()"></select>
+          </div>
+          <div class="field">
+            <label>Student</label>
+            <select id="resStudent" onchange="renderReportCard()"></select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <label class="check-row"><input type="checkbox" id="resBorder" checked onchange="renderReportCard()" /> Double Border</label>
+          <label class="check-row"><input type="checkbox" id="resWatermark" checked onchange="renderReportCard()" /> Institution Watermark</label>
+          <label class="check-row"><input type="checkbox" id="resAllClass" onchange="renderReportCard()" /> Preview Entire Class</label>
+        </div>
+      </div>
+      <div id="resultPreviewContainer"></div>
+    </section>
+
+    <!-- ==================== 6. RESULT ANALYSIS VIEW ==================== -->
+    <section id="view-analysis" class="view">
+      <div class="page-head no-print">
+        <h2 class="page-title">Result Analysis</h2>
+        <button class="btn btn-sm" onclick="nav('dashboard')">← Dashboard</button>
+      </div>
+      <div class="card no-print">
+        <div class="grid-2">
+          <div class="field">
+            <label>Class</label>
+            <select id="anaClass" onchange="renderAnalysis()"></select>
+          </div>
+          <div class="field">
+            <label>Exam</label>
+            <select id="anaExam" onchange="renderAnalysis()"></select>
+          </div>
+        </div>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <div class="kpi-label">Appeared</div>
+          <div class="kpi-val num" id="anaTotal">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Passed</div>
+          <div class="kpi-val num" id="anaPassed">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Pass %</div>
+          <div class="kpi-val num" id="anaPassPct">0%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Failed</div>
+          <div class="kpi-val num danger" id="anaFailed">0</div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">GPA Distribution</h3></div>
+          <div id="anaGpaBars"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">Top Performers</h3></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Rank</th><th>Name</th><th>Roll</th><th class="num">Total</th><th class="num">GPA</th></tr></thead>
+              <tbody id="anaToppersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 7. MONTHLY FEES VIEW ==================== -->
+    <section id="view-fees" class="view">
+      <div class="page-head no-print">
+        <h2 class="page-title">Monthly Fees Tracker</h2>
+        <button class="btn btn-sm" onclick="nav('dashboard')">← Dashboard</button>
+      </div>
+      <div class="card no-print">
+        <div class="grid-2">
+          <div class="field">
+            <label>Month</label>
+            <select id="feeMonth" onchange="renderFees()"></select>
+          </div>
+          <div class="field">
+            <label>Class</label>
+            <select id="feeClass" onchange="renderFees()"></select>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Roll</th>
+                <th>Student</th>
+                <th>Class</th>
+                <th class="num">Monthly Fee</th>
+                <th class="num">Paid (৳)</th>
+                <th>Status</th>
+                <th class="no-print">Quick Action</th>
+              </tr>
+            </thead>
+            <tbody id="feesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 8. PAYMENT RECEIPTS VIEW ==================== -->
+    <section id="view-receipts" class="view">
+      <div class="page-head no-print">
+        <h2 class="page-title">Payment Receipts</h2>
+        <div class="btn-row">
+          <button class="btn btn-sm" onclick="nav('dashboard')">← Dashboard</button>
+          <button class="btn btn-sm btn-primary" onclick="printView('view-receipts')">Print Receipt</button>
+        </div>
+      </div>
+      <div class="card no-print">
+        <div class="grid-3">
+          <div class="field">
+            <label>Select Student</label>
+            <select id="rcStudent" onchange="renderReceipt()"></select>
+          </div>
+          <div class="field">
+            <label>Fee Month</label>
+            <select id="rcMonth" onchange="renderReceipt()"></select>
+          </div>
+          <div class="field">
+            <label>Receipt Date</label>
+            <input type="date" id="rcDate" onchange="renderReceipt()" />
+          </div>
+        </div>
+      </div>
+      <div id="receiptPreviewContainer"></div>
+    </section>
+
+    <!-- ==================== BACKUP / SYNC VIEW ==================== -->
+    <section id="view-backup" class="view">
+      <div class="page-head no-print">
+        <h2 class="page-title">Backup &amp; Local Sync</h2>
+        <button class="btn btn-sm" onclick="nav('dashboard')">← Dashboard</button>
+      </div>
+      <div class="card">
+        <h3 class="card-title" style="margin-bottom:8px;">Offline JSON Backup</h3>
+        <p style="color:var(--muted);font-size:13px;margin-top:0;">All records are stored locally in your browser via <code>localStorage</code>. Export a JSON file regularly to keep a safe copy on your device.</p>
+        <div class="btn-row" style="margin-top:14px;">
+          <button class="btn btn-primary" onclick="exportBackup()">Download JSON Backup</button>
+          <label class="btn" style="cursor:pointer;">
+            Import JSON Backup
+            <input type="file" accept="application/json" style="display:none;" onchange="importBackup(event)" />
+          </label>
+          <button class="btn btn-danger" onclick="clearAllData()">Reset All Data</button>
+        </div>
+        <div style="margin-top:14px;font-size:12px;color:var(--muted);" id="backupMeta">Last backup: Never</div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Floating Marks Keypad Dock -->
+  <div id="keypadDock" class="keypad-dock no-print">
+    <div class="keypad-inner">
+      <div class="keypad-status">
+        <span>Active: <strong id="kpStudentName">—</strong> (<span id="kpCurrentVal">—</span>)</span>
+        <button class="btn btn-sm" onclick="closeKeypad()">Done</button>
+      </div>
+      <div class="keypad-grid">
+        <button class="key-btn" onclick="kpPress('7')">7</button>
+        <button class="key-btn" onclick="kpPress('8')">8</button>
+        <button class="key-btn" onclick="kpPress('9')">9</button>
+        <button class="key-btn key-danger" onclick="kpPress('BKSP')">⌫</button>
+        <button class="key-btn" onclick="kpPress('4')">4</button>
+        <button class="key-btn" onclick="kpPress('5')">5</button>
+        <button class="key-btn" onclick="kpPress('6')">6</button>
+        <button class="key-btn key-warn" onclick="kpPress('AB')">AB</button>
+        <button class="key-btn" onclick="kpPress('1')">1</button>
+        <button class="key-btn" onclick="kpPress('2')">2</button>
+        <button class="key-btn" onclick="kpPress('3')">3</button>
+        <button class="key-btn key-accent" onclick="kpMove(-1)">↑ Prev</button>
+        <button class="key-btn" onclick="kpPress('0')">0</button>
+        <button class="key-btn" onclick="kpPress('.')">.</button>
+        <button class="key-btn key-danger" onclick="kpPress('CLR')">CLR</button>
+        <button class="key-btn key-accent" onclick="kpMove(1)">↓ Next</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Student Add/Edit Modal -->
+  <div id="studentModal" class="modal-backdrop no-print">
+    <div class="modal">
+      <div class="card-header">
+        <h3 class="card-title" id="stuModalTitle">New Admission</h3>
+        <button class="btn btn-sm" onclick="closeModal('studentModal')">✕</button>
+      </div>
+      <input type="hidden" id="stuId" />
+      <div class="grid-2">
+        <div class="field"><label>Full Name *</label><input type="text" id="stuName" placeholder="e.g. Tasnim Akter" /></div>
+        <div class="field"><label>Roll No. *</label><input type="number" id="stuRoll" placeholder="e.g. 1" /></div>
+        <div class="field">
+          <label>Class *</label>
+          <select id="stuClass"></select>
+        </div>
+        <div class="field"><label>Section</label><input type="text" id="stuSection" value="A" /></div>
+        <div class="field"><label>Guardian Name</label><input type="text" id="stuGuardian" placeholder="Father/Mother name" /></div>
+        <div class="field"><label>Phone</label><input type="text" id="stuPhone" placeholder="01XXXXXXXXX" /></div>
+        <div class="field"><label>Monthly Tuition Fee (৳)</label><input type="number" id="stuFee" value="1200" /></div>
+        <div class="field"><label>Gender</label>
+          <select id="stuGender"><option>Male</option><option>Female</option></select>
+        </div>
+      </div>
+      <div class="btn-row" style="justify-content:flex-end;margin-top:10px;">
+        <button class="btn" onclick="closeModal('studentModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveStudent()">Save Student</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Institution Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop no-print">
+    <div class="modal">
+      <div class="card-header">
+        <h3 class="card-title">Institution Settings</h3>
+        <button class="btn btn-sm" onclick="closeModal('settingsModal')">✕</button>
+      </div>
+      <div class="field"><label>Institution Name</label><input type="text" id="setInstName" /></div>
+      <div class="grid-2">
+        <div class="field"><label>Address / Location</label><input type="text" id="setInstAddress" /></div>
+        <div class="field"><label>EIIN / Code</label><input type="text" id="setInstEiin" /></div>
+        <div class="field"><label>Active Session</label><input type="text" id="setInstSession" /></div>
+        <div class="field"><label>Logo Initials (2 letters)</label><input type="text" id="setInstInitials" maxlength="2" /></div>
+      </div>
+      <div class="field">
+        <label>App Lock PIN (leave blank to disable)</label>
+        <input type="password" id="setPin" maxlength="6" placeholder="Optional 4-6 digit PIN" />
+      </div>
+      <div class="btn-row" style="justify-content:flex-end;margin-top:10px;">
+        <button class="btn" onclick="closeModal('settingsModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ======================== CONSTANTS & STATE ========================
+    const STORAGE_KEY = 'greenwood_sms_v1';
+    const CLASSES = ['Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10'];
+    const EXAMS = ['First Term 2026', 'Mid Term 2026', 'Annual Examination 2026'];
+    const SUBJECTS = ['Bangla', 'English', 'Mathematics', 'Science', 'ICT', 'Religion'];
+    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+    const VIEW_TITLES = {
+      dashboard: 'Dashboard',
+      students: 'Students Directory',
+      admit: 'Admit Cards',
+      marks: 'Marks Entry',
+      crosslist: 'Cross List',
+      results: 'Generate Result',
+      analysis: 'Result Analysis',
+      fees: 'Monthly Fees',
+      receipts: 'Payment Receipts',
+      backup: 'Backup & Sync'
+    };
+
+    let state = {
+      settings: {
+        name: 'Greenwood High School',
+        address: 'Zorargonj, Mirsharai, Chattogram',
+        eiin: '104582',
+        session: '2026',
+        initials: 'GS',
+        pin: ''
+      },
+      students: [],
+      marks: {},      // marks[exam][studentId][subject] = number | 'AB'
+      fees: {},       // fees[month][studentId] = { paid: number }
+      dirty: false,
+      lastBackup: null
+    };
+
+    let activeKpIndex = -1;
+    let kpRows = [];
+
+    // ======================== INITIALIZATION ========================
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = Object.assign(state, parsed);
+          state.settings = Object.assign({
+            name: 'Greenwood High School', address: 'Zorargonj, Mirsharai, Chattogram',
+            eiin: '104582', session: '2026', initials: 'GS', pin: ''
+          }, parsed.settings || {});
+        } else {
+          seedDemoData(false);
+        }
+      } catch (e) {
+        console.error(e);
+        seedDemoData(false);
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        updateSyncUI();
+        updateDashboardKPIs();
+      } catch (e) {
+        toast('Failed to save to localStorage!', 'err');
+      }
+    }
+
+    function markDirty() {
+      state.dirty = true;
+      saveData();
+    }
+
+    function updateSyncUI() {
+      const dot = document.getElementById('syncDot');
+      const banner = document.getElementById('backupBanner');
+      if (state.dirty) {
+        dot.classList.add('dirty');
+        banner.classList.remove('hidden');
+      } else {
+        dot.classList.remove('dirty');
+        banner.classList.add('hidden');
+      }
+      document.getElementById('backupMeta').textContent = 'Last backup: ' + (state.lastBackup ? new Date(state.lastBackup).toLocaleString() : 'Never');
+    }
+
+    function applyBrandUI() {
+      const s = state.settings;
+      const ini = (s.initials || 'GS').toUpperCase().slice(0, 2);
+      document.getElementById('heroLogo').textContent = ini;
+      document.getElementById('drawerLogo').textContent = ini;
+      document.getElementById('heroInstName').textContent = s.name;
+      document.getElementById('drawerInstName').textContent = s.name;
+      document.getElementById('heroInstMeta').textContent = `${s.address} • EIIN: ${s.eiin}`;
+      document.getElementById('heroSession').textContent = `Session: ${s.session}`;
+      document.getElementById('drawerSession').textContent = `Session: ${s.session}`;
+    }
+
+    function populateSelectors() {
+      const fill = (id, items, includeAll = false) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        el.innerHTML = (includeAll ? '<option value="ALL">All Classes</option>' : '') +
+          items.map(i => `<option value="${esc(i)}">${esc(i)}</option>`).join('');
+        if (prev && [...el.options].some(o => o.value === prev)) el.value = prev;
+      };
+      fill('stuClassFilter', CLASSES, true);
+      fill('stuClass', CLASSES, false);
+      fill('admitClass', CLASSES, false);
+      fill('marksClass', CLASSES, false);
+      fill('marksExam', EXAMS, false);
+      fill('marksSubject', SUBJECTS, false);
+      fill('crossClass', CLASSES, false);
+      fill('crossExam', EXAMS, false);
+      fill('resClass', CLASSES, false);
+      fill('resExam', EXAMS, false);
+      fill('anaClass', CLASSES, false);
+      fill('anaExam', EXAMS, false);
+      fill('feeClass', CLASSES, true);
+      fill('feeMonth', MONTHS, false);
+      fill('rcMonth', MONTHS, false);
+
+      const curMonth = MONTHS[new Date().getMonth()];
+      document.getElementById('feeMonth').value = curMonth;
+      document.getElementById('rcMonth').value = curMonth;
+      document.getElementById('rcDate').value = new Date().toISOString().slice(0, 10);
+    }
+
+    // ======================== DEMO DATA ========================
+    function loadDemoData() {
+      seedDemoData(true);
+    }
+
+    function seedDemoData(showToast) {
+      const demoStudents = [
+        { id: 'S1', roll: 1, name: 'Tasnim Akter', className: 'Class 10', section: 'A', guardian: 'Kamrul Hasan', phone: '01711-223344', fee: 1500, gender: 'Female' },
+        { id: 'S2', roll: 2, name: 'Rafiqul Islam', className: 'Class 10', section: 'A', guardian: 'Shafiqul Islam', phone: '01819-334455', fee: 1500, gender: 'Male' },
+        { id: 'S3', roll: 3, name: 'Nusrat Jahan', className: 'Class 10', section: 'A', guardian: 'Abul Kalam', phone: '01912-445566', fee: 1500, gender: 'Female' },
+        { id: 'S4', roll: 4, name: 'Mahmudul Hasan', className: 'Class 10', section: 'A', guardian: 'Nazrul Islam', phone: '01715-556677', fee: 1500, gender: 'Male' },
+        { id: 'S5', roll: 5, name: 'Farhana Yeasmin', className: 'Class 10', section: 'A', guardian: 'Mizanur Rahman', phone: '01611-667788', fee: 1500, gender: 'Female' },
+        { id: 'S6', roll: 1, name: 'Tanvir Ahmed', className: 'Class 9', section: 'A', guardian: 'Rezaul Karim', phone: '01722-778899', fee: 1300, gender: 'Male' },
+        { id: 'S7', roll: 2, name: 'Sadia Afrin', className: 'Class 9', section: 'A', guardian: 'Belal Uddin', phone: '01822-889900', fee: 1300, gender: 'Female' },
+        { id: 'S8', roll: 3, name: 'Mehedi Hasan', className: 'Class 9', section: 'A', guardian: 'Delwar Hossain', phone: '01922-990011', fee: 1300, gender: 'Male' },
+        { id: 'S9', roll: 1, name: 'Sumaiya Akter', className: 'Class 8', section: 'A', guardian: 'Harunur Rashid', phone: '01733-112233', fee: 1200, gender: 'Female' },
+        { id: 'S10', roll: 2, name: 'Imran Hossain', className: 'Class 8', section: 'A', guardian: 'Monirul Islam', phone: '01833-223344', fee: 1200, gender: 'Male' },
+        { id: 'S11', roll: 1, name: 'Jannatul Ferdous', className: 'Class 7', section: 'A', guardian: 'Lutfur Rahman', phone: '01744-334455', fee: 1100, gender: 'Female' },
+        { id: 'S12', roll: 1, name: 'Ashraful Alam', className: 'Class 6', section: 'A', guardian: 'Nurul Amin', phone: '01844-445566', fee: 1000, gender: 'Male' }
+      ];
+      state.students = demoStudents;
+      state.marks = {};
+      const exam = EXAMS[0];
+      state.marks[exam] = {};
+      demoStudents.forEach((s, idx) => {
+        state.marks[exam][s.id] = {};
+        SUBJECTS.forEach((sub, sIdx) => {
+          const base = idx === 4 && sIdx === 2 ? 28 : 55 + ((idx * 7 + sIdx * 11) % 42);
+          state.marks[exam][s.id][sub] = Math.min(98, base);
+        });
+      });
+
+      const curMonth = MONTHS[new Date().getMonth()];
+      state.fees = {};
+      state.fees[curMonth] = {};
+      demoStudents.forEach((s, idx) => {
+        if (idx % 3 === 0) state.fees[curMonth][s.id] = { paid: s.fee };
+        else if (idx % 3 === 1) state.fees[curMonth][s.id] = { paid: Math.round(s.fee / 2) };
+        else state.fees[curMonth][s.id] = { paid: 0 };
+      });
+
+      state.dirty = false;
+      saveData();
+      if (showToast) {
+        toast('Demo data loaded (12 students across Classes 6–10)!');
+        renderCurrentView();
+      }
+    }
+
+    // ======================== NAVIGATION & UI ========================
+    function toggleDrawer(open) {
+      document.getElementById('drawer').classList.toggle('open', open);
+      document.getElementById('drawerBackdrop').classList.toggle('open', open);
+    }
+
+    function nav(view) {
+      toggleDrawer(false);
+      closeKeypad();
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active', 'print-target'));
+      const target = document.getElementById('view-' + view);
+      if (target) target.classList.add('active');
+      document.getElementById('topbarTitle').textContent = VIEW_TITLES[view] || 'School Manager';
+      document.querySelectorAll('.drawer-item').forEach(b => {
+        b.classList.toggle('active', b.dataset.view === view);
+      });
+      renderCurrentView(view);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderCurrentView(viewName) {
+      const active = document.querySelector('.view.active');
+      const view = viewName || (active ? active.id.replace('view-', '') : 'dashboard');
+      if (view === 'dashboard') updateDashboardKPIs();
+      if (view === 'students') renderStudents();
+      if (view === 'admit') renderAdmitCards();
+      if (view === 'marks') renderMarksSheet();
+      if (view === 'crosslist') renderCrossList();
+      if (view === 'results') { populateResultStudents(); renderReportCard(); }
+      if (view === 'analysis') renderAnalysis();
+      if (view === 'fees') renderFees();
+      if (view === 'receipts') { populateReceiptStudents(); renderReceipt(); }
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function toast(msg, type = 'ok') {
+      const box = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'toast' + (type === 'err' ? ' err' : type === 'warn' ? ' warn' : '');
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 2800);
+    }
+
+    function printView(viewId) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('print-target'));
+      const el = document.getElementById(viewId);
+      if (el) el.classList.add('print-target');
+      window.print();
+    }
+
+    function esc(str) {
+      return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    // ======================== GRADING HELPERS (BD GPA 5.0) ========================
+    function getGrade(val) {
+      if (val === 'AB' || val === null || val === undefined || val === '') return { grade: 'AB', gp: 0 };
+      const n = Number(val);
+      if (isNaN(n)) return { grade: '-', gp: 0 };
+      if (n >= 80) return { grade: 'A+', gp: 5.0 };
+      if (n >= 70) return { grade: 'A', gp: 4.0 };
+      if (n >= 60) return { grade: 'A-', gp: 3.5 };
+      if (n >= 50) return { grade: 'B', gp: 3.0 };
+      if (n >= 40) return { grade: 'C', gp: 2.0 };
+      if (n >= 33) return { grade: 'D', gp: 1.0 };
+      return { grade: 'F', gp: 0.0 };
+    }
+
+    function computeStudentResult(exam, studentId) {
+      const rec = (state.marks[exam] && state.marks[exam][studentId]) || {};
+      let total = 0, gpSum = 0, failed = false, entered = 0;
+      const details = SUBJECTS.map(sub => {
+        const raw = rec[sub];
+        const g = getGrade(raw);
+        if (raw !== undefined && raw !== '') {
+          entered++;
+          if (raw === 'AB') failed = true;
+          else {
+            total += Number(raw);
+            if (g.gp === 0) failed = true;
+          }
+          gpSum += g.gp;
+        }
+        return { subject: sub, mark: raw ?? '—', grade: g.grade, gp: g.gp };
+      });
+      const gpa = entered === 0 ? 0 : (failed ? 0 : Number((gpSum / entered).toFixed(2)));
+      const pass = entered > 0 && !failed;
+      return { details, total, gpa, pass, entered };
+    }
+
+    // ======================== DASHBOARD KPIs ========================
+    function updateDashboardKPIs() {
+      const totalStu = state.students.length;
+      const classSet = new Set(state.students.map(s => s.className));
+      const curMonth = MONTHS[new Date().getMonth()];
+      const monthRec = state.fees[curMonth] || {};
+      let collected = 0, dues = 0;
+      state.students.forEach(s => {
+        const paid = Number((monthRec[s.id] && monthRec[s.id].paid) || 0);
+        collected += paid;
+        dues += Math.max(0, Number(s.fee || 0) - paid);
+      });
+      document.getElementById('kpiStudents').textContent = totalStu;
+      document.getElementById('kpiClasses').textContent = classSet.size;
+      document.getElementById('kpiCollected').textContent = '৳' + collected.toLocaleString();
+      document.getElementById('kpiDues').textContent = '৳' + dues.toLocaleString();
+    }
+
+    // ======================== 1. STUDENTS ========================
+    function renderStudents() {
+      const q = (document.getElementById('stuSearch').value || '').toLowerCase();
+      const cls = document.getElementById('stuClassFilter').value;
+      const list = state.students
+        .filter(s => cls === 'ALL' || s.className === cls)
+        .filter(s => !q || s.name.toLowerCase().includes(q) || String(s.roll).includes(q) || (s.guardian || '').toLowerCase().includes(q))
+        .sort((a, b) => a.className.localeCompare(b.className) || a.roll - b.roll);
+      document.getElementById('stuCountLabel').textContent = `${list.length} student${list.length !== 1 ? 's' : ''}`;
+      const tbody = document.getElementById('stuTableBody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px;">No students found. Click "+ New Admission" or "Load Demo Data".</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(s => `
+        <tr>
+          <td class="num"><strong>${esc(s.roll)}</strong></td>
+          <td><strong>${esc(s.name)}</strong></td>
+          <td>${esc(s.className)}</td>
+          <td>${esc(s.section || 'A')}</td>
+          <td>${esc(s.guardian || '—')}</td>
+          <td>${esc(s.phone || '—')}</td>
+          <td class="num">৳${Number(s.fee || 0).toLocaleString()}</td>
+          <td class="no-print">
+            <div class="btn-row">
+              <button class="btn btn-sm" onclick="editStudent('${s.id}')">Edit</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteStudent('${s.id}')">Del</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openStudentModal(student = null) {
+      document.getElementById('stuModalTitle').textContent = student ? 'Edit Student' : 'New Admission';
+      document.getElementById('stuId').value = student ? student.id : '';
+      document.getElementById('stuName').value = student ? student.name : '';
+      document.getElementById('stuRoll').value = student ? student.roll : (state.students.length + 1);
+      document.getElementById('stuClass').value = student ? student.className : CLASSES[0];
+      document.getElementById('stuSection').value = student ? (student.section || 'A') : 'A';
+      document.getElementById('stuGuardian').value = student ? (student.guardian || '') : '';
+      document.getElementById('stuPhone').value = student ? (student.phone || '') : '';
+      document.getElementById('stuFee').value = student ? student.fee : 1200;
+      document.getElementById('stuGender').value = student ? (student.gender || 'Male') : 'Male';
+      openModal('studentModal');
+    }
+
+    function editStudent(id) {
+      const s = state.students.find(x => x.id === id);
+      if (s) openStudentModal(s);
+    }
+
+    function saveStudent() {
+      const name = document.getElementById('stuName').value.trim();
+      const roll = Number(document.getElementById('stuRoll').value);
+      if (!name || !roll) { toast('Name and Roll are required.', 'err'); return; }
+      const id = document.getElementById('stuId').value || ('S' + Date.now());
+      const obj = {
+        id, name, roll,
+        className: document.getElementById('stuClass').value,
+        section: document.getElementById('stuSection').value.trim() || 'A',
+        guardian: document.getElementById('stuGuardian').value.trim(),
+        phone: document.getElementById('stuPhone').value.trim(),
+        fee: Number(document.getElementById('stuFee').value) || 0,
+        gender: document.getElementById('stuGender').value
+      };
+      const idx = state.students.findIndex(x => x.id === id);
+      if (idx >= 0) state.students[idx] = obj; else state.students.push(obj);
+      markDirty();
+      closeModal('studentModal');
+      renderStudents();
+      toast('Student saved!');
+    }
+
+    function deleteStudent(id) {
+      state.students = state.students.filter(s => s.id !== id);
+      markDirty();
+      renderStudents();
+      toast('Student removed.', 'warn');
+    }
+
+    // ======================== 2. ADMIT CARDS ========================
+    function renderAdmitCards() {
+      const cls = document.getElementById('admitClass').value;
+      const exam = document.getElementById('admitExam').value || 'Examination';
+      const room = document.getElementById('admitRoom').value || 'Hall 1';
+      const twoCol = document.getElementById('admitTwoCol').checked;
+      const border = document.getElementById('admitBorder').checked;
+      const grid = document.getElementById('admitPreviewContainer');
+      grid.className = 'admit-grid' + (twoCol ? ' cols-2' : '');
+      const list = state.students.filter(s => s.className === cls).sort((a, b) => a.roll - b.roll);
+      if (!list.length) {
+        grid.innerHTML = '<div class="card" style="text-align:center;color:var(--muted);">No students in this class.</div>';
+        return;
+      }
+      grid.innerHTML = list.map(s => `
+        <div class="print-sheet-preview ${border ? 'with-border' : ''}" style="padding:14px;">
+          <div class="rc-head" style="margin-bottom:8px;padding-bottom:6px;">
+            <div style="width:42px;height:42px;border-radius:50%;border:2px solid #111;display:flex;align-items:center;justify-content:center;font-weight:800;">${esc(state.settings.initials)}</div>
+            <div class="rc-head-center">
+              <h2 style="font-size:15px;">${esc(state.settings.name)}</h2>
+              <p style="font-size:10.5px;">${esc(state.settings.address)}</p>
+            </div>
+          </div>
+          <div class="rc-title-bar" style="font-size:11px;">ADMIT CARD — ${esc(exam)}</div>
+          <table style="font-size:11px;">
+            <tr><td><strong>Student Name</strong></td><td>${esc(s.name)}</td><td><strong>Roll</strong></td><td>${esc(s.roll)}</td></tr>
+            <tr><td><strong>Class</strong></td><td>${esc(s.className)} (${esc(s.section)})</td><td><strong>Room</strong></td><td>${esc(room)}</td></tr>
+            <tr><td><strong>Guardian</strong></td><td colspan="3">${esc(s.guardian || '—')}</td></tr>
+          </table>
+          <div class="rc-sigs" style="margin-top:18px;">
+            <div class="rc-sig-box"><div class="rc-sig-line" style="margin-top:20px;">Class Teacher</div></div>
+            <div class="rc-sig-box"><div class="rc-sig-line" style="margin-top:20px;">Headmaster</div></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ======================== 3. MARKS ENTRY + KEYPAD ========================
+    function renderMarksSheet() {
+      const cls = document.getElementById('marksClass').value;
+      const exam = document.getElementById('marksExam').value;
+      const subject = document.getElementById('marksSubject').value;
+      kpRows = state.students.filter(s => s.className === cls).sort((a, b) => a.roll - b.roll);
+      const tbody = document.getElementById('marksTableBody');
+      if (!kpRows.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px;">No students in this class.</td></tr>';
+        closeKeypad();
+        return;
+      }
+      tbody.innerHTML = kpRows.map((s, idx) => {
+        const val = (state.marks[exam] && state.marks[exam][s.id] && state.marks[exam][s.id][subject] !== undefined)
+          ? state.marks[exam][s.id][subject] : '';
+        const g = getGrade(val);
+        const clsActive = idx === activeKpIndex ? 'active-row' : '';
+        return `
+          <tr class="clickable-row ${clsActive}" onclick="selectKpRow(${idx})">
+            <td class="num"><strong>${esc(s.roll)}</strong></td>
+            <td>${esc(s.name)}</td>
+            <td class="num" style="font-weight:800;color:var(--neon);">${val === '' ? '—' : esc(val)}</td>
+            <td><span class="badge ${g.grade === 'F' || g.grade === 'AB' ? 'badge-fail' : g.grade === '-' ? '' : 'badge-pass'}">${g.grade}</span></td>
+            <td class="num">${val === '' ? '—' : g.gp.toFixed(1)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function selectKpRow(idx) {
+      activeKpIndex = idx;
+      const s = kpRows[idx];
+      if (!s) return;
+      document.getElementById('keypadDock').classList.add('open');
+      updateKpStatus();
+      renderMarksSheet();
+    }
+
+    function closeKeypad() {
+      activeKpIndex = -1;
+      document.getElementById('keypadDock').classList.remove('open');
+    }
+
+    function updateKpStatus() {
+      const s = kpRows[activeKpIndex];
+      if (!s) return;
+      const exam = document.getElementById('marksExam').value;
+      const sub = document.getElementById('marksSubject').value;
+      const val = (state.marks[exam] && state.marks[exam][s.id] && state.marks[exam][s.id][sub]) ?? '';
+      document.getElementById('kpStudentName').textContent = `${s.roll}. ${s.name}`;
+      document.getElementById('kpCurrentVal').textContent = val === '' ? 'empty' : val;
+    }
+
+    function kpPress(key) {
+      if (activeKpIndex < 0 || !kpRows[activeKpIndex]) return;
+      const s = kpRows[activeKpIndex];
+      const exam = document.getElementById('marksExam').value;
+      const sub = document.getElementById('marksSubject').value;
+      if (!state.marks[exam]) state.marks[exam] = {};
+      if (!state.marks[exam][s.id]) state.marks[exam][s.id] = {};
+      let cur = String(state.marks[exam][s.id][sub] ?? '');
+
+      if (key === 'AB') cur = 'AB';
+      else if (key === 'CLR') cur = '';
+      else if (key === 'BKSP') cur = cur === 'AB' ? '' : cur.slice(0, -1);
+      else {
+        if (cur === 'AB') cur = '';
+        if (key === '.' && cur.includes('.')) return;
+        const next = cur + key;
+        if (Number(next) > 100) { toast('Max marks is 100', 'warn'); return; }
+        cur = next;
+      }
+      state.marks[exam][s.id][sub] = cur === '' ? '' : (cur === 'AB' ? 'AB' : cur);
+      markDirty();
+      updateKpStatus();
+      renderMarksSheet();
+    }
+
+    function kpMove(delta) {
+      if (!kpRows.length) return;
+      let next = activeKpIndex + delta;
+      if (next < 0) next = 0;
+      if (next >= kpRows.length) next = kpRows.length - 1;
+      selectKpRow(next);
+    }
+
+    // ======================== 4. CROSS LIST ========================
+    function renderCrossList() {
+      const cls = document.getElementById('crossClass').value;
+      const exam = document.getElementById('crossExam').value;
+      const list = state.students.filter(s => s.className === cls).sort((a, b) => a.roll - b.roll);
+      document.getElementById('crossTableHead').innerHTML = `
+        <tr>
+          <th>Roll</th><th>Student</th>
+          ${SUBJECTS.map(sub => `<th class="num">${esc(sub.slice(0, 4))}</th>`).join('')}
+          <th class="num">Total</th><th class="num">GPA</th><th>Status</th>
+        </tr>
+      `;
+      if (!list.length) {
+        document.getElementById('crossTableBody').innerHTML = `<tr><td colspan="${SUBJECTS.length + 5}" style="text-align:center;color:var(--muted);padding:20px;">No students in this class.</td></tr>`;
+        return;
+      }
+      document.getElementById('crossTableBody').innerHTML = list.map(s => {
+        const res = computeStudentResult(exam, s.id);
+        return `
+          <tr>
+            <td class="num"><strong>${s.roll}</strong></td>
+            <td>${esc(s.name)}</td>
+            ${res.details.map(d => `<td class="num">${esc(d.mark)}</td>`).join('')}
+            <td class="num"><strong>${res.total}</strong></td>
+            <td class="num">${res.gpa.toFixed(2)}</td>
+            <td><span class="badge ${res.pass ? 'badge-pass' : 'badge-fail'}">${res.entered === 0 ? 'N/A' : (res.pass ? 'PASS' : 'FAIL')}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function exportCrossListCSV() {
+      const cls = document.getElementById('crossClass').value;
+      const exam = document.getElementById('crossExam').value;
+      const list = state.students.filter(s => s.className === cls).sort((a, b) => a.roll - b.roll);
+      let csv = ['Roll', 'Name', ...SUBJECTS, 'Total', 'GPA', 'Status'].join(',') + '\n';
+      list.forEach(s => {
+        const r = computeStudentResult(exam, s.id);
+        csv += [s.roll, `"${s.name}"`, ...r.details.map(d => d.mark), r.total, r.gpa.toFixed(2), r.pass ? 'PASS' : 'FAIL'].join(',') + '\n';
+      });
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `crosslist_${cls}_${exam}.csv`.replace(/\s+/g, '_');
+      a.click();
+      toast('CSV exported!');
+    }
+
+    // ======================== 5. GENERATE RESULT ========================
+    function populateResultStudents() {
+      const cls = document.getElementById('resClass').value;
+      const sel = document.getElementById('resStudent');
+      const list = state.students.filter(s => s.className === cls).sort((a, b) => a.roll - b.roll);
+      sel.innerHTML = list.map(s => `<option value="${s.id}">${s.roll}. ${esc(s.name)}</option>`).join('');
+    }
+
+    function renderReportCard() {
+      const cls = document.getElementById('resClass').value;
+      const exam = document.getElementById('resExam').value;
+      const all = document.getElementById('resAllClass').checked;
+      const border = document.getElementById('resBorder').checked;
+      const wm = document.getElementById('resWatermark').checked;
+      const stuId = document.getElementById('resStudent').value;
+      const list = all
+        ? state.students.filter(s => s.className === cls).sort((a, b) => a.roll - b.roll)
+        : state.students.filter(s => s.id === stuId);
+      const box = document.getElementById('resultPreviewContainer');
+      if (!list.length) { box.innerHTML = '<div class="card" style="text-align:center;color:var(--muted);">No students available.</div>'; return; }
+
+      box.innerHTML = list.map(s => {
+        const res = computeStudentResult(exam, s.id);
+        return `
+          <div class="print-sheet-preview ${border ? 'with-border' : ''}">
+            ${wm ? `<div class="watermark" style="display:flex;align-items:center;justify-content:center;font-size:80px;font-weight:900;border:4px solid #111;border-radius:50%;">${esc(state.settings.initials)}</div>` : ''}
+            <div class="rc-head">
+              <div style="width:54px;height:54px;border-radius:50%;border:2px solid #111;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;">${esc(state.settings.initials)}</div>
+              <div class="rc-head-center">
+                <h2>${esc(state.settings.name)}</h2>
+                <p>${esc(state.settings.address)} | EIIN: ${esc(state.settings.eiin)}</p>
+                <p><strong>Academic Transcript / Report Card</strong></p>
+              </div>
+              <div style="width:54px;"></div>
+            </div>
+            <div class="rc-title-bar">${esc(exam)} — Session ${esc(state.settings.session)}</div>
+            <table>
+              <tr><td><strong>Name:</strong> ${esc(s.name)}</td><td><strong>Roll:</strong> ${s.roll}</td><td><strong>Class:</strong> ${esc(s.className)} (${esc(s.section)})</td></tr>
+              <tr><td><strong>Guardian:</strong> ${esc(s.guardian || '—')}</td><td colspan="2"><strong>Result Status:</strong> ${res.entered === 0 ? 'PENDING' : (res.pass ? 'PASSED' : 'FAILED')} &nbsp;|&nbsp; <strong>GPA:</strong> ${res.gpa.toFixed(2)}</td></tr>
+            </table>
+            <table>
+              <thead><tr><th>Subject</th><th style="text-align:right;">Full Marks</th><th style="text-align:right;">Obtained</th><th style="text-align:center;">Grade</th><th style="text-align:right;">GP</th></tr></thead>
+              <tbody>
+                ${res.details.map(d => `
+                  <tr>
+                    <td>${esc(d.subject)}</td>
+                    <td style="text-align:right;">100</td>
+                    <td style="text-align:right;">${esc(d.mark)}</td>
+                    <td style="text-align:center;"><strong>${esc(d.grade)}</strong></td>
+                    <td style="text-align:right;">${d.mark === '—' ? '—' : d.gp.toFixed(2)}</td>
+                  </tr>
+                `).join('')}
+                <tr>
+                  <th colspan="2" style="text-align:right;">Grand Total</th>
+                  <th style="text-align:right;">${res.total}</th>
+                  <th style="text-align:center;">${res.pass ? 'PASS' : 'FAIL'}</th>
+                  <th style="text-align:right;">GPA ${res.gpa.toFixed(2)}</th>
+                </tr>
+              </tbody>
+            </table>
+            <div class="rc-sigs">
+              <div class="rc-sig-box"><div class="rc-sig-line">Guardian's Signature</div></div>
+              <div class="rc-sig-box"><div class="rc-sig-line">Class Teacher</div></div>
+              <div class="rc-sig-box"><div class="rc-sig-line">Headmaster / Principal</div></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ======================== 6. RESULT ANALYSIS ========================
+    function renderAnalysis() {
+      const cls = document.getElementById('anaClass').value;
+      const exam = document.getElementById('anaExam').value;
+      const list = state.students.filter(s => s.className === cls);
+      const results = list.map(s => ({ student: s, res: computeStudentResult(exam, s.id) })).filter(x => x.res.entered > 0);
+      const total = results.length;
+      const passed = results.filter(x => x.res.pass).length;
+      const failed = total - passed;
+      const pct = total ? ((passed / total) * 100).toFixed(1) : '0.0';
+      document.getElementById('anaTotal').textContent = total;
+      document.getElementById('anaPassed').textContent = passed;
+      document.getElementById('anaFailed').textContent = failed;
+      document.getElementById('anaPassPct').textContent = pct + '%';
+
+      const buckets = { 'A+ (5.0)': 0, 'A (4-4.9)': 0, 'A- (3.5)': 0, 'B (3-3.4)': 0, 'C/D (1-2.9)': 0, 'F (0.0)': 0 };
+      results.forEach(({ res }) => {
+        if (!res.pass) buckets['F (0.0)']++;
+        else if (res.gpa >= 5) buckets['A+ (5.0)']++;
+        else if (res.gpa >= 4) buckets['A (4-4.9)']++;
+        else if (res.gpa >= 3.5) buckets['A- (3.5)']++;
+        else if (res.gpa >= 3) buckets['B (3-3.4)']++;
+        else buckets['C/D (1-2.9)']++;
+      });
+      document.getElementById('anaGpaBars').innerHTML = Object.entries(buckets).map(([lbl, cnt]) => {
+        const w = total ? Math.round((cnt / total) * 100) : 0;
+        return `
+          <div class="bar-row">
+            <div class="bar-label" style="width:82px;">${lbl}</div>
+            <div class="bar-track"><div class="bar-fill" style="width:${w}%;${lbl.startsWith('F') ? 'background:var(--danger);' : ''}"></div></div>
+            <div class="bar-val">${cnt} (${w}%)</div>
+          </div>
+        `;
+      }).join('');
+
+      const toppers = [...results].sort((a, b) => b.res.gpa - a.res.gpa || b.res.total - a.res.total).slice(0, 5);
+      document.getElementById('anaToppersBody').innerHTML = toppers.length
+        ? toppers.map((t, i) => `<tr><td>#${i + 1}</td><td><strong>${esc(t.student.name)}</strong></td><td class="num">${t.student.roll}</td><td class="num">${t.res.total}</td><td class="num"><strong>${t.res.gpa.toFixed(2)}</strong></td></tr>`).join('')
+        : '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No marks entered yet.</td></tr>';
+    }
+
+    // ======================== 7. MONTHLY FEES ========================
+    function renderFees() {
+      const month = document.getElementById('feeMonth').value;
+      const cls = document.getElementById('feeClass').value;
+      if (!state.fees[month]) state.fees[month] = {};
+      const list = state.students.filter(s => cls === 'ALL' || s.className === cls).sort((a, b) => a.className.localeCompare(b.className) || a.roll - b.roll);
+      const tbody = document.getElementById('feesTableBody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">No students found.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(s => {
+        const fee = Number(s.fee || 0);
+        const paid = Number((state.fees[month][s.id] && state.fees[month][s.id].paid) || 0);
+        let status = 'DUE', badge = 'badge-due';
+        if (paid >= fee && fee > 0) { status = 'PAID'; badge = 'badge-paid'; }
+        else if (paid > 0) { status = 'PARTIAL'; badge = 'badge-partial'; }
+        return `
+          <tr>
+            <td class="num"><strong>${s.roll}</strong></td>
+            <td>${esc(s.name)}</td>
+            <td>${esc(s.className)}</td>
+            <td class="num">৳${fee.toLocaleString()}</td>
+            <td class="num">৳${paid.toLocaleString()}</td>
+            <td><span class="badge ${badge}">${status}</span></td>
+            <td class="no-print">
+              <div class="btn-row">
+                <button class="btn btn-sm btn-primary" onclick="setFeeStatus('${month}','${s.id}',${fee})">Paid</button>
+                <button class="btn btn-sm" onclick="setFeeStatus('${month}','${s.id}',${Math.round(fee / 2)})">Half</button>
+                <button class="btn btn-sm btn-danger" onclick="setFeeStatus('${month}','${s.id}',0)">Due</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function setFeeStatus(month, studentId, amount) {
+      if (!state.fees[month]) state.fees[month] = {};
+      state.fees[month][studentId] = { paid: Number(amount) || 0 };
+      markDirty();
+      renderFees();
+      toast('Fee status updated!');
+    }
+
+    // ======================== 8. PAYMENT RECEIPTS ========================
+    function populateReceiptStudents() {
+      const sel = document.getElementById('rcStudent');
+      sel.innerHTML = state.students.map(s => `<option value="${s.id}">${esc(s.name)} (${esc(s.className)}, Roll ${s.roll})</option>`).join('');
+    }
+
+    function renderReceipt() {
+      const stuId = document.getElementById('rcStudent').value;
+      const month = document.getElementById('rcMonth').value;
+      const date = document.getElementById('rcDate').value || new Date().toISOString().slice(0, 10);
+      const s = state.students.find(x => x.id === stuId);
+      const box = document.getElementById('receiptPreviewContainer');
+      if (!s) { box.innerHTML = '<div class="card" style="text-align:center;color:var(--muted);">Add a student first.</div>'; return; }
+      const fee = Number(s.fee || 0);
+      const paid = Number((state.fees[month] && state.fees[month][s.id] && state.fees[month][s.id].paid) || 0);
+      const due = Math.max(0, fee - paid);
+      const rcNo = `RCP-${month.slice(0, 3).toUpperCase()}-${s.roll}`;
+
+      const copyHtml = (label) => `
+        <div class="receipt-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #111;padding-bottom:6px;margin-bottom:8px;">
+            <div>
+              <strong style="font-size:14px;">${esc(state.settings.name)}</strong><br/>
+              <span style="font-size:10.5px;">${esc(state.settings.address)}</span>
+            </div>
+            <span style="background:#111;color:#fff;padding:2px 7px;font-size:10px;font-weight:700;">${label}</span>
+          </div>
+          <table style="font-size:11px;margin-bottom:8px;">
+            <tr><td><strong>Receipt No:</strong> ${rcNo}</td><td><strong>Date:</strong> ${esc(date)}</td></tr>
+            <tr><td colspan="2"><strong>Student:</strong> ${esc(s.name)}</td></tr>
+            <tr><td><strong>Class:</strong> ${esc(s.className)}</td><td><strong>Roll:</strong> ${s.roll}</td></tr>
+          </table>
+          <table style="font-size:11px;margin-bottom:10px;">
+            <thead><tr><th>Description</th><th style="text-align:right;">Amount (৳)</th></tr></thead>
+            <tbody>
+              <tr><td>Monthly Tuition Fee (${esc(month)})</td><td style="text-align:right;">${fee.toLocaleString()}</td></tr>
+              <tr><td><strong>Paid Amount</strong></td><td style="text-align:right;"><strong>${paid.toLocaleString()}</strong></td></tr>
+              <tr><td>Balance Due</td><td style="text-align:right;">${due.toLocaleString()}</td></tr>
+            </tbody>
+          </table>
+          <div style="display:flex;justify-content:space-between;margin-top:26px;font-size:10.5px;">
+            <span style="border-top:1px solid #111;padding-top:3px;">Received By</span>
+            <span style="border-top:1px solid #111;padding-top:3px;">Accounts / Headmaster</span>
+          </div>
+        </div>
+      `;
+      box.innerHTML = `<div class="print-sheet-preview"><div class="receipt-dual">${copyHtml('OFFICE COPY')}${copyHtml('STUDENT COPY')}</div></div>`;
+    }
+
+    // ======================== SETTINGS & PIN ========================
+    function openSettingsModal() {
+      const s = state.settings;
+      document.getElementById('setInstName').value = s.name;
+      document.getElementById('setInstAddress').value = s.address;
+      document.getElementById('setInstEiin').value = s.eiin;
+      document.getElementById('setInstSession').value = s.session;
+      document.getElementById('setInstInitials').value = s.initials;
+      document.getElementById('setPin').value = s.pin || '';
+      openModal('settingsModal');
+    }
+
+    function saveSettings() {
+      state.settings = {
+        name: document.getElementById('setInstName').value.trim() || 'Greenwood High School',
+        address: document.getElementById('setInstAddress').value.trim(),
+        eiin: document.getElementById('setInstEiin').value.trim(),
+        session: document.getElementById('setInstSession').value.trim() || '2026',
+        initials: (document.getElementById('setInstInitials').value.trim() || 'GS').toUpperCase(),
+        pin: document.getElementById('setPin').value.trim()
+      };
+      markDirty();
+      applyBrandUI();
+      closeModal('settingsModal');
+      toast('Institution settings updated!');
+    }
+
+    function unlockPin() {
+      const entered = document.getElementById('pinInput').value;
+      if (entered === state.settings.pin) {
+        document.getElementById('pinOverlay').classList.remove('open');
+        toast('Unlocked!');
+      } else {
+        toast('Incorrect PIN', 'err');
+      }
+    }
+
+    // ======================== BACKUP & SYNC ========================
+    function exportBackup() {
+      state.dirty = false;
+      state.lastBackup = new Date().toISOString();
+      saveData();
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `school_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      toast('JSON backup downloaded!');
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed.students) throw new Error('Invalid backup format');
+          state = parsed;
+          state.dirty = false;
+          saveData();
+          applyBrandUI();
+          populateSelectors();
+          renderCurrentView();
+          toast('Backup restored successfully!');
+        } catch (e) {
+          toast('Invalid backup file.', 'err');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function clearAllData() {
+      localStorage.removeItem(STORAGE_KEY);
+      state.students = [];
+      state.marks = {};
+      state.fees = {};
+      state.dirty = false;
+      saveData();
+      renderCurrentView();
+      toast('All data cleared.', 'warn');
+    }
+
+    // ======================== BOOT ========================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      applyBrandUI();
+      populateSelectors();
+      updateSyncUI();
+      updateDashboardKPIs();
+      if (state.settings.pin) {
+        document.getElementById('pinOverlay').classList.add('open');
+      }
+    });
+  </script>
+</body>
+</html>
